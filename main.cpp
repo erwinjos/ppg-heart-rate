@@ -8,6 +8,8 @@
 using namespace std;
 
 const double PI = 3.14159265358979;
+const double RESET_DIFF =20; // bpm gap that counts as a big difference
+const double RESET_COUNT =5; // big differences in a row before jumping
 
 // Reads a CSV (one number per line) into a vector
 vector<double> loadCSV(string filename) {
@@ -180,6 +182,7 @@ int main() {
         vector<double> estimates;
         double totalError = 0;
         double prev = -1;
+        int disagree_count = 0; // starts at 0 for each subject
 
         for (int i = 0; i < (int)hr.size(); i++) {
             int ppgStart = i * PPG_STEP;
@@ -208,6 +211,20 @@ int main() {
             // If everything in range was skipped, keep the previous estimate
             if (est < 0) {
                 est = (prev > 0) ? prev : estimateHR(ppgFiltered, ppgStart, PPG_WINDOW, PPG_RATE, 30, 240);
+            }
+
+            double fullEst = estimateHR(ppgFiltered, ppgStart, PPG_WINDOW, PPG_RATE, 30, 240, skip, SKIP_WIDTH);
+            if (fabs(fullEst-est) > RESET_DIFF){
+                disagree_count++;
+            } 
+
+            else {
+                disagree_count = 0;
+            }
+
+            if (disagree_count >= RESET_COUNT){
+                est = fullEst;
+                disagree_count = 0;
             }
 
             estimates.push_back(est);
